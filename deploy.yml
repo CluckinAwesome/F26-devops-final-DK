@@ -1,0 +1,27 @@
+- name: Install Docker
+  hosts: worker
+  become: true
+  tasks:
+    - name: Install required dependencies
+      yum:
+        name:
+        - docker
+        - git
+        state: present
+
+    - name: Enable Docker service
+      systemd:
+        name: docker
+        enabled: yes
+
+    - name: Start Docker service
+      systemd:
+        name: docker
+        state: started
+
+    - name: Clone Git repo
+      ansible.builtin.git:
+        repo: https://github.com/CluckinAwesome/F26-devops-final-DK.git
+        dest: .
+        version: main
+        update: yes
