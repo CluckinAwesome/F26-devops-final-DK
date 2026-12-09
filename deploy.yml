@@ -1,11 +1,15 @@
+---
 - name: Install Docker
   hosts: worker
+  roles:
+    - geerlingguy.docker
   become: true
+  vars:
+    ansible_ssh_private_key_file: "~/.ssh/vm_to_vm/id_ed25519"
   tasks:
     - name: Install required dependencies
-      yum:
+      apt:
         name:
-        - docker
         - git
         state: present
 
@@ -19,9 +23,38 @@
         name: docker
         state: started
 
+    - name: Create empty directory
+      file:
+        path: ./clonedDir
+        state: directory
+
     - name: Clone Git repo
       ansible.builtin.git:
         repo: https://github.com/CluckinAwesome/F26-devops-final-DK.git
-        dest: .
-        version: main
+        dest: ./clonedDir
+        force: yes
         update: yes
+
+    - name: build container image
+      community.docker.docker_image_build:
+        name: container:v1.0
+        path: ./clonedDir
+
+    - name: load container image
+      community.docker.docker_container:
+        name: server_container
+        image: container:v1.0
+        state: started
+        ports:
+          - "3000:3000"
+
+    - name: Copy index in target node
+      copy:
+        src: public/index.html
+        dest: /root/index.html
+
+    - name: Copy index into container
+      community.docker.docker_container_copy_into:
+        container: server_container
+        path: /root/index.html
+        container_path: .

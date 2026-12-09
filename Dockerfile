@@ -4,7 +4,7 @@ FROM node:24
 WORKDIR /app
 
 #Copying necessary application files
-COPY package*.json ./
+COPY package*.json ~/clonedDir/
 
 #Installing necessary dependencies
 RUN npm install
